@@ -1,0 +1,6 @@
+category,n_images,raw_zero_word,proc_zero_word,raw_mean_words,proc_mean_words,delta_words,raw_mean_conf,proc_mean_conf,delta_conf,raw_mean_eff,proc_mean_eff,delta_eff,eff_gain_pct,improved_cnt,preserved_cnt,regressed_cnt,mean_proc_ms
+shadows,30,3,1,419.93,520.4,100.47,67.44,75.23,7.78,329.56,424.41,94.85,28.8,20,4,6,840.3
+low_contrast,30,3,2,172.97,211.37,38.4,65.98,68.0,2.02,130.75,149.42,18.68,14.3,9,20,1,218.7
+noisy,30,0,0,147.2,150.3,3.1,65.35,67.94,2.6,98.44,100.42,1.98,2.0,14,9,7,140.3
+skew_curvature,30,11,0,266.87,507.03,240.17,42.03,75.69,33.66,206.41,392.92,186.5,90.4,18,8,4,812.5
+OVERALL,120,17,3,251.74,347.27,95.53,60.2,71.71,11.51,191.29,266.79,75.5,39.5,61,41,18,503.0

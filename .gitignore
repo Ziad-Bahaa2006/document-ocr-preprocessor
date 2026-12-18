@@ -1,0 +1,15 @@
+# Private local reference folder (never commit)
+_labs_ref/
+
+# Generated batch outputs (reproducible via notebooks/03_full_evaluation.ipynb)
+data/processed/
+
+# Python & Jupyter caches
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+
+# OS metadata
+.DS_Store
+Thumbs.db
