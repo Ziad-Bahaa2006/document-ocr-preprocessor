@@ -798,7 +798,12 @@
       gap: 8px;
     }
 
-    .ocr-pre {
+    .ocr-textarea {
+      display: block;
+      width: 100%;
+      min-height: 190px;
+      max-height: 360px;
+      resize: vertical;
       font-family: var(--font-mono);
       font-size: 12px;
       line-height: 1.55;
@@ -807,10 +812,20 @@
       border: 1px solid var(--border);
       border-radius: 4px;
       padding: 12px;
-      max-height: 280px;
-      overflow: auto;
+      outline: none;
       white-space: pre-wrap;
       word-break: break-word;
+    }
+
+    .ocr-textarea:focus {
+      border-color: var(--accent);
+      background: var(--bg-panel);
+    }
+
+    .btn-copied {
+      color: var(--pos) !important;
+      background: var(--pos-soft) !important;
+      border-color: #BBF7D0 !important;
     }
 
     .error-bar {
@@ -1163,11 +1178,18 @@
                   <button id="tabRawText" type="button">Raw Text</button>
                 </div>
                 <div class="text-actions">
-                  <button id="copyTextBtn" class="btn" type="button">Copy</button>
+                  <button id="copyTextBtn" class="btn" type="button">Copy Text</button>
                   <button id="downloadTxtBtn" class="btn" type="button">Download .txt</button>
                 </div>
               </div>
-              <pre id="ocrTextPre" class="ocr-pre"></pre>
+              <textarea
+                id="ocrTextArea"
+                class="ocr-textarea"
+                readonly
+                spellcheck="false"
+                aria-label="Extracted OCR text"
+                placeholder="Extracted OCR text will appear here..."
+              ></textarea>
             </div>
           </div>
         </div>
@@ -1340,7 +1362,7 @@
       const ocr = state.lastResponse?.ocr;
       if (!ocr) return;
       const txt = state.textTab === 'processed' ? ocr.processed.text : ocr.raw.text;
-      el('ocrTextPre').textContent = txt && txt.trim().length > 0 ? txt : '(No alphanumeric text detected)';
+      el('ocrTextArea').value = txt && txt.trim().length > 0 ? txt : '(No alphanumeric text detected)';
     }
 
     async function runProcess(includeOcr = false) {
@@ -1623,17 +1645,62 @@
       renderOcrText();
     });
 
-    el('copyTextBtn').addEventListener('click', async () => {
-      const txt = el('ocrTextPre').textContent || '';
+    let copyResetTimer = null;
+
+    async function copyTextWithFallback(txt) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(txt);
+          return true;
+        } catch (_) {
+          // Fall through to execCommand fallback
+        }
+      }
+      const area = el('ocrTextArea');
+      if (area) {
+        area.focus();
+        area.select();
+        area.setSelectionRange(0, area.value.length);
+        try {
+          if (document.execCommand('copy')) {
+            return true;
+          }
+        } catch (_) {}
+      }
+      const tmp = document.createElement('textarea');
+      tmp.value = txt;
+      tmp.setAttribute('readonly', '');
+      tmp.style.position = 'fixed';
+      tmp.style.opacity = '0';
+      document.body.appendChild(tmp);
+      tmp.select();
+      let ok = false;
       try {
-        await navigator.clipboard.writeText(txt);
-        el('copyTextBtn').textContent = 'Copied';
-        setTimeout(() => { el('copyTextBtn').textContent = 'Copy'; }, 1400);
+        ok = document.execCommand('copy');
       } catch (_) {}
+      document.body.removeChild(tmp);
+      return ok;
+    }
+
+    el('copyTextBtn').addEventListener('click', async () => {
+      const btn = el('copyTextBtn');
+      const txt = el('ocrTextArea').value || '';
+      const ok = await copyTextWithFallback(txt);
+      clearTimeout(copyResetTimer);
+      if (ok) {
+        btn.textContent = 'Copied!';
+        btn.classList.add('btn-copied');
+      } else {
+        btn.textContent = 'Select & Ctrl+C';
+      }
+      copyResetTimer = setTimeout(() => {
+        btn.textContent = 'Copy Text';
+        btn.classList.remove('btn-copied');
+      }, 1600);
     });
 
     el('downloadTxtBtn').addEventListener('click', () => {
-      const txt = el('ocrTextPre').textContent || '';
+      const txt = el('ocrTextArea').value || '';
       const base = (state.lastResponse?.filename || 'document').replace(/\.[^/.]+$/, '');
       const suffix = state.textTab === 'processed' ? 'processed' : 'raw';
       const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
